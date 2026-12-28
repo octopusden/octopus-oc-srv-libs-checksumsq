@@ -7,5 +7,12 @@ jobs:
     uses: octopusden/octopus-base/.github/workflows/common-py-build-deploy.yml@v3.7.1
     with:
       process_env: Prod
-      python_versions: '2,3'
+      python_versions: '3'
     secrets: inherit
+
+  python2:
+    uses: ./.github/workflows/python2.yml
+    with:
+      process_env: Prod
+    secrets:
+      PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
