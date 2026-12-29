@@ -1,0 +1,45 @@
+name: Python 2 wheel
+on:
+  workflow_call:
+    inputs:
+      process_env:
+        required: true
+        type: string
+      publish:
+        required: true
+        type: boolean
+      skip_existing:
+        required: true
+        type: boolean
+    secrets:
+      PYPI_API_TOKEN:
+        required: true
+
+jobs:
+  build-deploy-for-python2:
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.process_env }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # setup-python has no Python 2.7 distribution for Ubuntu 24.04.
+      - name: Build and test Python 2 wheel
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/src" -w /src \
+            python:2.7.18-slim-buster@sha256:b68d40df862ac07e8955ea0fc0c5454cb4245b6165e79bc8ea2cc69170d9ba62 \
+            sh -ec '
+              python -m pip install --upgrade pip==20.3.4 setuptools==44.1.1 wheel==0.37.1
+              python setup.py bdist_wheel
+              python -m pip install dist/*.whl
+              python -m unittest discover -v
+            '
+      - name: Publish
+        if: ${{ inputs.publish }}
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          password: ${{ secrets.PYPI_API_TOKEN }}
+          repository-url: ${{ vars.PYPI_REPO_URL }}
+          skip-existing: ${{ inputs.skip_existing }}
